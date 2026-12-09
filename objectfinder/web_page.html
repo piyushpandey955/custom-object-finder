@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Custom object finder</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f3f4f6; color: #111827; }
+  header { background: #111827; color: #fff; padding: 16px 28px; font-size: 20px; font-weight: 600; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 28px 60px; }
+  section { background: #fff; border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #374151; }
+  input, select, button { font-size: 14px; padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; }
+  button { background: #2563eb; color: #fff; border: 0; cursor: pointer; padding: 8px 16px; }
+  button.plain { background: #e5e7eb; color: #111827; }
+  button.armed { background: #f59e0b; color: #000; }
+  button:disabled { background: #9ca3af; color: #fff; cursor: default; }
+  canvas { max-width: 100%; border: 1px solid #d1d5db; display: block; margin-bottom: 12px; }
+  canvas.drawing { cursor: crosshair; }
+  img.result { max-width: 100%; border-radius: 6px; }
+  .note { font-size: 13px; color: #4b5563; }
+  .error { color: #b91c1c; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #f3f4f6; border-radius: 16px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: 13px; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chip b { cursor: pointer; color: #6b7280; }
+  table { border-collapse: collapse; font-size: 14px; margin: 10px 0; }
+  td, th { border: 1px solid #e5e7eb; padding: 5px 12px; text-align: left; }
+</style>
+</head>
+<body>
+<header>Custom object finder</header>
+<main>
+
+<section>
+  <h2>1. Photo</h2>
+  <div class="row">
+    <label>Pick a photo <select id="photoSel"></select></label>
+    <label>Or upload one <input type="file" id="uploadIn" accept="image/*"></label>
+  </div>
+</section>
+
+<section>
+  <h2>2. Show it an example of each object</h2>
+  <div class="row">
+    <label>Object name <input id="nameIn" value="apple" size="16"></label>
+    <button id="drawBtn">Draw an example box</button>
+    <label>Or upload a crop for this name <input type="file" id="cropIn" accept="image/*"></label>
+    <span class="note" id="hint"></span>
+  </div>
+  <canvas id="canvas"></canvas>
+  <div id="chips"></div>
+  <div class="note">
+    Drag a box around <b>one whole object</b>, with the object filling most of the box. Repeat for each kind of
+    object. A second box with the same name adds another example of it.
+  </div>
+</section>
+
+<section>
+  <h2>3. Search</h2>
+  <div class="row">
+    <label>Shape of the objects
+      <select id="shapeSel">
+        <option value="round">Roughly round (apples, balls, coins)</option>
+        <option value="any">Any shape (bananas, bottles, boxes)</option>
+      </select>
+    </label>
+    <button id="runBtn">Find objects</button>
+    <span class="note" id="runMsg"></span>
+  </div>
+  <div id="result"></div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ["#22c55e", "#f97316", "#3b82f6", "#ec4899", "#eab308", "#8b5cf6"];
+let image = new Image(), examples = [], drawing = false, start = null, current = null;
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const isJson = (response.headers.get("Content-Type") || "").includes("json");
+  const data = isJson ? await response.json() : null;
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+const post = (url, body) => api(url, { method: "POST", body: JSON.stringify(body) });
+const colorOf = name => COLORS[[...new Set(examples.map(e => e.name))].indexOf(name) % COLORS.length];
+
+async function loadPhotos(select) {
+  const o = await api("/api/photos");
+  $("photoSel").innerHTML = o.photos.map(p => `<option>${p}</option>`).join("");
+  if (select) $("photoSel").value = select;
+  loadPhoto();
+}
+
+function loadPhoto() {
+  examples = []; $("result").innerHTML = ""; $("runMsg").textContent = "";
+  image = new Image();
+  image.onload = () => { $("canvas").width = image.width; $("canvas").height = image.height; refresh(); };
+  image.src = "/api/photo?name=" + encodeURIComponent($("photoSel").value) + "&t=" + Date.now();
+}
+
+function refresh() {
+  $("canvas").className = drawing ? "drawing" : "";
+  $("drawBtn").className = drawing ? "armed" : "";
+  $("hint").textContent = drawing ? "Now drag a box on the photo" : "";
+  const ctx = $("canvas").getContext("2d");
+  ctx.drawImage(image, 0, 0);
+  const line = Math.max(3, image.width / 300);
+  examples.forEach(e => {
+    if (!e.box) return;
+    ctx.strokeStyle = colorOf(e.name); ctx.lineWidth = line; ctx.strokeRect(...e.box);
+    ctx.fillStyle = colorOf(e.name); ctx.font = `${Math.round(line * 6)}px sans-serif`;
+    ctx.fillText(e.name, e.box[0] + line * 2, e.box[1] + line * 7);
+  });
+  if (current) { ctx.strokeStyle = "#f59e0b"; ctx.setLineDash([line * 3, line * 2]); ctx.lineWidth = line; ctx.strokeRect(...current); ctx.setLineDash([]); }
+  $("chips").innerHTML = examples.map((e, i) =>
+    `<span class="chip"><i style="background:${colorOf(e.name)}"></i>${e.name} (${e.box ? "box" : "uploaded crop"}) <b onclick="removeExample(${i})">&times;</b></span>`).join("");
+}
+function removeExample(i) { examples.splice(i, 1); refresh(); }
+
+function point(event) {
+  const box = $("canvas").getBoundingClientRect();
+  return [(event.clientX - box.left) * image.width / box.width, (event.clientY - box.top) * image.height / box.height];
+}
+$("drawBtn").onclick = () => {
+  if (!$("nameIn").value.trim()) { $("hint").textContent = "Type the object's name first"; return; }
+  drawing = !drawing; current = null; refresh();
+};
+$("canvas").addEventListener("mousedown", e => { if (drawing) { start = point(e); current = [...start, 0, 0]; } });
+$("canvas").addEventListener("mousemove", e => {
+  if (!drawing || !start) return;
+  const p = point(e); current = [Math.min(start[0], p[0]), Math.min(start[1], p[1]), Math.abs(p[0] - start[0]), Math.abs(p[1] - start[1])]; refresh();
+});
+window.addEventListener("mouseup", () => {
+  if (!drawing || !start) return;
+  if (current && current[2] > 15 && current[3] > 15) examples.push({ name: $("nameIn").value.trim(), box: current.map(Math.round) });
+  start = null; current = null; drawing = false; refresh();
+});
+
+$("cropIn").onchange = () => {
+  const file = $("cropIn").files[0], name = $("nameIn").value.trim();
+  if (!file || !name) { $("hint").textContent = "Type the object's name first"; return; }
+  const reader = new FileReader();
+  reader.onload = () => { examples.push({ name, crop: reader.result }); $("cropIn").value = ""; refresh(); };
+  reader.readAsDataURL(file);
+};
+
+$("uploadIn").onchange = async () => {
+  const file = $("uploadIn").files[0];
+  if (!file) return;
+  try {
+    const r = await api("/api/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file });
+    await loadPhotos(r.name);
+  } catch (e) { $("runMsg").innerHTML = `<span class="error">${e.message}</span>`; }
+};
+$("photoSel").onchange = loadPhoto;
+
+$("runBtn").onclick = async () => {
+  $("runMsg").textContent = "Searching..."; $("runBtn").disabled = true; $("result").innerHTML = "";
+  try {
+    const r = await post("/api/run", { image: $("photoSel").value, shape: $("shapeSel").value,
+      examples: examples.map(e => e.box ? { name: e.name, box: e.box } : { name: e.name, crop: e.crop }) });
+    const rep = r.report;
+    const rows = Object.entries(rep.counts).map(([n, c]) => `<tr><th>${n}</th><td>${c}</td></tr>`).join("");
+    $("runMsg").textContent = `Done in ${rep.timings_ms.total.toFixed(0)} ms.`;
+    $("result").innerHTML = `<img class="result" src="data:image/jpeg;base64,${r.picture}">
+      <table><tr><th>Object</th><th>Found</th></tr>${rows}</table>
+      <div class="note">Rejected regions: ${rep.rejected.length ? rep.rejected.map(x => x.name + " (" + x.reason + ")").join(", ") : "none"}</div>`;
+  } catch (e) { $("runMsg").innerHTML = `<span class="error">${e.message}</span>`; }
+  $("runBtn").disabled = false;
+};
+
+loadPhotos();
+</script>
+</body>
+</html>

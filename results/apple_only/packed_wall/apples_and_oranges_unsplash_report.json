@@ -1,0 +1,72 @@
+{
+  "image": "apples_and_oranges_unsplash.jpg",
+  "counts": {
+    "apple": 15
+  },
+  "timings_ms": {
+    "prepare": 5.6,
+    "search": 20.9,
+    "regions": 178.0,
+    "total": 204.5
+  },
+  "descriptions": {
+    "apple": {
+      "lab_mean": [
+        47.1,
+        67.6,
+        36.1
+      ],
+      "lab_spread": [
+        12.0,
+        7.6,
+        12.3
+      ],
+      "match_limit": 6.25,
+      "pixels_used": 408119,
+      "object_length_px": 720,
+      "object_area_px": 418825
+    }
+  },
+  "rejected": [
+    {
+      "name": "apple",
+      "reason": "weak colour",
+      "box": [
+        380,
+        2330,
+        650,
+        670
+      ]
+    },
+    {
+      "name": "apple",
+      "reason": "weak colour",
+      "box": [
+        0,
+        0,
+        675,
+        645
+      ]
+    },
+    {
+      "name": "apple",
+      "reason": "weak colour",
+      "box": [
+        2865,
+        2415,
+        480,
+        555
+      ]
+    },
+    {
+      "name": "apple",
+      "reason": "weak colour",
+      "box": [
+        1840,
+        2380,
+        695,
+        620
+      ]
+    }
+  ]
+}

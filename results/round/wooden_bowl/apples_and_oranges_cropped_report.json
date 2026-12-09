@@ -1,0 +1,48 @@
+{
+  "image": "apples_and_oranges_cropped.jpg",
+  "counts": {
+    "apple": 5,
+    "orange": 8
+  },
+  "timings_ms": {
+    "prepare": 12.1,
+    "search": 61.9,
+    "regions": 243.3,
+    "total": 317.3
+  },
+  "descriptions": {
+    "apple": {
+      "lab_mean": [
+        72.0,
+        -21.6,
+        64.4
+      ],
+      "lab_spread": [
+        12.0,
+        7.0,
+        7.0
+      ],
+      "match_limit": 6.25,
+      "pixels_used": 248808,
+      "object_length_px": 595,
+      "object_area_px": 220897
+    },
+    "orange": {
+      "lab_mean": [
+        67.0,
+        40.5,
+        73.6
+      ],
+      "lab_spread": [
+        12.0,
+        10.7,
+        7.0
+      ],
+      "match_limit": 6.25,
+      "pixels_used": 207587,
+      "object_length_px": 545,
+      "object_area_px": 238947
+    }
+  },
+  "rejected": []
+}
