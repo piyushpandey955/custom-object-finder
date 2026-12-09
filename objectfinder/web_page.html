@@ -52,21 +52,23 @@
   <div id="chips"></div>
   <div class="note">
     Drag a box around <b>one whole object</b>, with the object filling most of the box. Repeat for each kind of
-    object. A second box with the same name adds another example of it.
+    object. A second box with the same name adds another example of it. The name is only a label for the result.
   </div>
 </section>
 
 <section>
   <h2>3. Search</h2>
   <div class="row">
-    <label>Shape of the objects
-      <select id="shapeSel">
-        <option value="round">Roughly round (apples, balls, coins)</option>
-        <option value="any">Any shape (bananas, bottles, boxes)</option>
-      </select>
+    <label>Colour tolerance: <span id="tolVal">1.0</span> (lower is stricter)
+      <input type="range" id="tolIn" min="0.5" max="2.0" step="0.1" value="1.0" style="width:200px">
     </label>
     <button id="runBtn">Find objects</button>
     <span class="note" id="runMsg"></span>
+  </div>
+  <div class="note" style="margin-bottom:12px">
+    Works best on roughly round objects with colours that stand out from each other (apples, oranges, balls, coins).
+    If real objects of your kind are missed because of shade or a different shade, <b>raise</b> the tolerance.
+    If other objects are wrongly boxed, <b>lower</b> it.
   </div>
   <div id="result"></div>
 </section>
@@ -156,11 +158,12 @@ $("uploadIn").onchange = async () => {
   } catch (e) { $("runMsg").innerHTML = `<span class="error">${e.message}</span>`; }
 };
 $("photoSel").onchange = loadPhoto;
+$("tolIn").oninput = () => { $("tolVal").textContent = parseFloat($("tolIn").value).toFixed(1); };
 
 $("runBtn").onclick = async () => {
   $("runMsg").textContent = "Searching..."; $("runBtn").disabled = true; $("result").innerHTML = "";
   try {
-    const r = await post("/api/run", { image: $("photoSel").value, shape: $("shapeSel").value,
+    const r = await post("/api/run", { image: $("photoSel").value, tolerance: $("tolIn").value,
       examples: examples.map(e => e.box ? { name: e.name, box: e.box } : { name: e.name, crop: e.crop }) });
     const rep = r.report;
     const rows = Object.entries(rep.counts).map(([n, c]) => `<tr><th>${n}</th><td>${c}</td></tr>`).join("");

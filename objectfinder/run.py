@@ -33,15 +33,15 @@ def main():
     p.add_argument("--example", action="append", required=True, metavar="NAME=CROP",
                    help="an example crop of one object. Repeat for each object, and for more crops of the same object")
     p.add_argument("--out", default="output", help="folder for the results")
-    p.add_argument("--shape", default="round", choices=["round", "any"],
-                   help='"round" for roughly round objects (default), "any" for long or irregular ones such as bananas')
+    p.add_argument("--tolerance", type=float, default=1.0,
+                   help="how far from the example colour still counts as a match: 1.0 default, 1.5 wider, 0.7 stricter")
     args = p.parse_args()
 
     image = cv2.imread(args.image)
     if image is None:
         raise SystemExit(f"Could not read the photo {args.image}")
-    descriptions = [describe(name, crops) for name, crops in parse_examples(args.example).items()]
-    result = detect(image, descriptions, shape=args.shape)
+    descriptions = [describe(name, crops, args.tolerance) for name, crops in parse_examples(args.example).items()]
+    result = detect(image, descriptions)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

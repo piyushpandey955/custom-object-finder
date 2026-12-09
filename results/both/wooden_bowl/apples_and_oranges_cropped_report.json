@@ -5,10 +5,10 @@
     "orange": 8
   },
   "timings_ms": {
-    "prepare": 12.1,
-    "search": 61.9,
-    "regions": 243.3,
-    "total": 317.3
+    "prepare": 12.9,
+    "search": 61.8,
+    "regions": 243.5,
+    "total": 318.2
   },
   "descriptions": {
     "apple": {

@@ -7,7 +7,7 @@ A crop is a rectangle that holds one whole object, with the object filling most 
     size     how long the object is, and how many pixels it covers
 
 To find which pixels of the crop belong to the object, and which are background, we use GrabCut. It is a
-classical OpenCV algorithm (colour models and a graph cut), not a neural network, and it works for any shape.
+classical OpenCV algorithm (colour models and a graph cut), not a neural network.
 
 Nothing is trained. The numbers are plain statistics of the object's pixels in the crop.
 """
@@ -79,8 +79,12 @@ def object_mask(crop):
     return found if 0.15 < found.mean() < 0.95 else inner_disc((h, w))
 
 
-def describe(name, crops):
-    """Build a Description of one kind of object from one or more example crops (BGR images)."""
+def describe(name, crops, tolerance=1.0):
+    """Build a Description of one kind of object from one or more example crops (BGR images).
+
+    tolerance  how far from the example colour still counts as a match. 1.0 is the default, 1.5 accepts a wider
+               range of colour (more shading, other shades), 0.7 is stricter.
+    """
     masks = [object_mask(c) for c in crops]
     pixels = np.concatenate([to_lab(c).reshape(-1, 3) for c in crops])
     hsv = np.concatenate([cv2.cvtColor(c, cv2.COLOR_BGR2HSV).reshape(-1, 3) for c in crops]).astype(np.float32)
@@ -109,5 +113,5 @@ def describe(name, crops):
     area = float(np.median([m.sum() for m in masks]))
 
     thumb = cv2.resize(crops[0], (96, 96), interpolation=cv2.INTER_AREA)
-    return Description(name, mean, cov, inv_cov, STRICT_DISTANCE ** 2, int(keep.sum()), len(crops), diameter, area,
+    return Description(name, mean, cov, inv_cov, (STRICT_DISTANCE * tolerance) ** 2, int(keep.sum()), len(crops), diameter, area,
                        tuple(float(v) for v in hsv[keep].mean(axis=0)), thumb)

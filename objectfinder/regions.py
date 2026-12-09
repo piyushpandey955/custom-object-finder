@@ -1,9 +1,7 @@
-"""Steps 3 to 5: turn a colour match into separate objects.
+"""Turn a colour match into regions, and decide which regions count as an object.
 
     clean     remove specks and fill small holes in the matching pixels
-    split     objects that touch form one blob. A distance transform finds the middle of each round
-              object and a watershed cuts the blob between the middles.
-    verify    keep only regions that look like an object: big enough and round enough.
+    verify    keep only regions that look like an object: big enough, not merged, solid, and the right colour
 """
 from dataclasses import dataclass
 
@@ -33,44 +31,6 @@ def clean(mask):
     filled = np.zeros_like(mask)
     cv2.drawContours(filled, contours, -1, 255, thickness=cv2.FILLED)
     return filled
-
-
-def split_touching(core, extent, photo_bgr, radius, half_width):
-    """Cut the matching area into one label per round object. Returns an integer image (0 = background).
-
-    core    the strict colour match. The cores of touching object are mostly still separate.
-    extent  the grown colour match. It holds the whole object, but touching object are joined in it.
-
-    radius  about half the length of one object, in pixels, taken from the example crop
-    half_width  about half the thickness of one object (its area divided by twice its length)
-
-    The middle of each object is found in the core with the distance transform (the farthest point from the
-    edge of the blob). The watershed then grows every middle outward over the real photo, inside the extent,
-    and the cut lines settle on the dark crevices between objects.
-    """
-    mask = core
-    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
-    if dist.max() == 0:
-        return np.zeros(mask.shape, np.int32)
-    smooth = cv2.GaussianBlur(dist, (0, 0), max(1.0, 0.1 * radius))
-    window = int(max(3, 1.4 * radius)) | 1                         # touching object centres are about 2 radii apart
-    peaks = (smooth == cv2.dilate(smooth, np.ones((window, window), np.uint8))) & (smooth > 0.4 * half_width)
-    count, peak_labels = cv2.connectedComponents(peaks.astype(np.uint8))
-
-    # One seed per object: a filled disc at each peak, about half the object's size. A disc (not a single
-    # point) covers shiny highlights, so strong edges inside the object cannot trap the seed.
-    markers = np.zeros(mask.shape, np.int32)
-    for i in range(1, count):
-        ys, xs = np.nonzero(peak_labels == i)
-        cx, cy = int(xs.mean()), int(ys.mean())
-        cv2.circle(markers, (cx, cy), max(2, int(0.5 * smooth[cy, cx])), i + 1, thickness=-1)
-    markers[extent == 0] = 1                                       # 1 is the background; 0 is "not decided yet"
-
-    # Smooth the photo so the skin texture does not look like an edge. Only the crevices between objects remain.
-    relief = cv2.GaussianBlur(photo_bgr, (0, 0), max(1.5, 0.06 * radius))
-    labels = cv2.watershed(relief, markers)
-    labels[labels <= 1] = 0                                        # background and cut lines
-    return labels - 1 * (labels > 0)
 
 
 def label_windows(labels, pad=4):
@@ -145,7 +105,7 @@ def make_regions(name, labels, score_map, typical_area, min_area_fraction=0.2, m
         if r.area < min_area_fraction * typical * (0.4 if r.touches_border else 1.0):
             r.accepted, r.reason = False, "too small"
         elif r.area > max_area_fraction * typical:
-            r.accepted, r.reason = False, "merged"
+            r.accepted, r.reason = False, f"merged, about {round(r.area / typical)}"
         elif r.solidity < min_solidity:
             r.accepted, r.reason = False, "irregular"
         elif r.match < min_match:

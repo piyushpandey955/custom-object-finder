@@ -69,8 +69,9 @@ def run(request):
     if not examples:
         raise ValueError("draw at least one example box first")
 
-    descriptions = [describe(name, crops) for name, crops in examples.items()]
-    result = detect(image, descriptions, shape=request.get("shape", "round"))
+    tolerance = float(request.get("tolerance", 1.0))
+    descriptions = [describe(name, crops, tolerance) for name, crops in examples.items()]
+    result = detect(image, descriptions)
     picture = draw_result(image, descriptions, result, "Object finder")
     jpeg = cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
     return {"picture": base64.b64encode(jpeg).decode(), "report": build_report(photo_path(request["image"]).name,

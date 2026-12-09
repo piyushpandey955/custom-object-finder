@@ -1,0 +1,31 @@
+{
+  "image": "apples_and_oranges_unsplash.jpg",
+  "counts": {
+    "orange": 13
+  },
+  "timings_ms": {
+    "prepare": 6.0,
+    "search": 20.6,
+    "regions": 121.4,
+    "total": 148.1
+  },
+  "descriptions": {
+    "orange": {
+      "lab_mean": [
+        70.2,
+        24.5,
+        74.8
+      ],
+      "lab_spread": [
+        12.0,
+        7.0,
+        7.0
+      ],
+      "match_limit": 6.25,
+      "pixels_used": 362277,
+      "object_length_px": 691,
+      "object_area_px": 383396
+    }
+  },
+  "rejected": []
+}

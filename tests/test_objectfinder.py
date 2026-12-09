@@ -52,10 +52,8 @@ def test_finds_every_object_and_names_it_correctly():
 def test_two_touching_object_are_counted_as_two():
     scene = make_scene()
     descriptions = [describe("orange", [crop_around(scene, 110, 300)])]
-    for shape in ("round", "any"):
-        result = detect(scene, descriptions, shape=shape)
-        found = [r for r in result.regions if r.accepted]
-        assert len(found) == 3, shape
+    result = detect(scene, descriptions)
+    assert len([r for r in result.regions if r.accepted]) == 3
 
 
 def test_box_sits_on_the_object():

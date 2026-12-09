@@ -4,10 +4,10 @@
     "apple": 15
   },
   "timings_ms": {
-    "prepare": 5.6,
-    "search": 20.9,
-    "regions": 178.0,
-    "total": 204.5
+    "prepare": 4.9,
+    "search": 20.7,
+    "regions": 170.6,
+    "total": 196.1
   },
   "descriptions": {
     "apple": {
@@ -33,39 +33,39 @@
       "reason": "weak colour",
       "box": [
         380,
-        2330,
-        650,
-        670
+        2550,
+        395,
+        450
       ]
     },
     {
       "name": "apple",
       "reason": "weak colour",
       "box": [
-        0,
-        0,
-        675,
-        645
+        10,
+        5,
+        635,
+        630
       ]
     },
     {
       "name": "apple",
       "reason": "weak colour",
       "box": [
-        2865,
+        2855,
         2415,
-        480,
-        555
+        490,
+        540
       ]
     },
     {
       "name": "apple",
       "reason": "weak colour",
       "box": [
-        1840,
-        2380,
-        695,
-        620
+        1850,
+        2400,
+        680,
+        600
       ]
     }
   ]
